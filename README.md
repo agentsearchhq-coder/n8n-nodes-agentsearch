@@ -5,6 +5,7 @@ n8n community node for [AgentSearch](https://agentsearchhq.com/?utm_source=n8n-n
 - **Free Search**: up to 5 results per call, 25 free searches per IP in total, **no credentials**.
 - **Extract Page** (new in 0.3.0): read a page as clean markdown or text. $0.002 per call (x402, USDC on Base).
 - **Render Page** (new in 0.3.0): load a JavaScript-heavy page in a headless browser, then read it (markdown, text, HTML, links, optional screenshot). $0.005 per call.
+- **Pay by card** (new in 0.8.0): no wallet? Add a card-paid prepaid **AgentSearch API Key** and every operation (search, news, extract, render, search and read, screenshot) is billed from your balance. See [Pay by card](#pay-by-card-api-key-new-in-080).
 - `usableAsTool`: all three work as tools for the n8n AI Agent node (search, then read the best page).
 - No runtime dependencies.
 
@@ -28,9 +29,22 @@ Output (default):
 { "query": "...", "result_count": 5, "retrieved_at": "...", "results": [{ "title": "...", "url": "...", "content": "..." }] }
 ```
 
-If the free search allowance is used up (25 free searches per IP in total, then pay per call; HTTP 429) the node fails with an explanation; enable *Continue On Fail* to keep the workflow running.
+If the free search allowance is used up (25 free searches per IP in total, lifetime; they do not reset. Then HTTP 429/402) the node fails with an explanation; enable *Continue On Fail* to keep the workflow running.
 
-**Hit the 429?** Extract (full page text) and Render (JS pages) are in this node at $0.002 / $0.005 per call: see below.
+**Hit the 429?** No wallet? Buy a card-paid API key: https://agentsearchhq.com/pricing#card. Search then costs $0.003 per call from your balance, with no free limit (see [Pay by card](#pay-by-card-api-key-new-in-080)). Extract (full page text) and Render (JS pages) are in this node too, at $0.002 / $0.005 per call: see below.
+
+## Pay by card (API key, new in 0.8.0)
+
+No wallet or crypto needed. Buy prepaid credit by card at **https://agentsearchhq.com/pricing#card** ($5 minimum; $10 buys $10.50 of credit, $25 buys $27.50). The key (`as_live_...`) is shown once after payment; store it like a password.
+
+1. In n8n, add an **AgentSearch API Key (card-paid)** credential and paste the key. The credential test calls the free `GET https://api.agentsearchhq.com/v1/balance`.
+2. Pick that credential on the AgentSearch node. It is offered on every operation.
+
+With a key set, every operation calls `https://api.agentsearchhq.com/v1/{search,news,extract,search_and_read,render,screenshot}` with `Authorization: Bearer <key>`. It never uses x402 or the free relay, and the API key wins over a wallet credential if both are set (**API key > wallet > free relay**). Prices are the same as x402: **search $0.003, news $0.003, extract $0.002, render $0.005, search and read $0.005, screenshot $0.004**, charged only on success (bad input, upstream failures and empty results are free). With a key, **Free Search** becomes paid search ($0.003) and is not limited by the free allowance.
+
+Each output has a `billing` object: `charged_usd`, `balance_usd`, `low_balance` (true under $0.50) and `price_usd`. The key is never logged or written to the output.
+
+Errors: **401** (invalid, missing or replaced key), **402** (out of credit or expired; the message lists your top-up links, and the same key keeps working after a top-up) and **403** (key suspended) mean fix the key or top up. Don't retry these. **429** (per key: 600 requests a minute, 4 at a time, or the $10.00 per UTC day default cap) means back off and try again later. Docs: https://agentsearchhq.com/docs/api-key
 
 ## Extract and Render (read full pages)
 

@@ -1,12 +1,12 @@
 {
   "name": "n8n-nodes-agentsearch",
-  "version": "0.7.5",
+  "version": "0.8.0",
   "author": {
     "name": "AgentSearch",
     "email": "AgentSearchhq@gmail.com",
     "url": "https://agentsearchhq.com"
   },
-  "description": "n8n community node for AgentSearch: free live web search for AI agents (no credentials), plus News Search ($0.003), page Extract ($0.002), JavaScript Render ($0.005), Screenshot ($0.004) and Search and Read ($0.005) per call, paid in USDC on Base via x402 to AgentSearch's own API",
+  "description": "n8n community node for AgentSearch: free live web search for AI agents (no credentials), plus News Search ($0.003), page Extract ($0.002), JavaScript Render ($0.005), Screenshot ($0.004) and Search and Read ($0.005) per call, paid with a card-paid prepaid API key (no wallet) or in USDC on Base via x402 to AgentSearch's own API",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -20,7 +20,8 @@
     "news",
     "news-search",
     "screenshot",
-    "search-filters"
+    "search-filters",
+    "api-key"
   ],
   "license": "MIT",
   "homepage": "https://agentsearchhq.com/?utm_source=n8n-nodes-agentsearch&utm_medium=package",
@@ -39,6 +40,7 @@
   "n8n": {
     "n8nNodesApiVersion": 1,
     "credentials": [
+      "dist/credentials/AgentSearchApiKeyApi.credentials.js",
       "dist/credentials/AgentSearchWalletApi.credentials.js"
     ],
     "nodes": [

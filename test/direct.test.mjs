@@ -113,7 +113,7 @@ test("searchAndRead with no wallet uses the free relay", async () => {
   c.getCredentials = async () => { throw new Error("Node does not have any credentials set"); };
   const [items] = await node.execute.call(c);
   assert.equal(calls[0].url, "https://relay.agentsearchhq.com/v1/search_and_read");
-  assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.7.5");
+  assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.0");
   assert.deepEqual(items[0].json.results, []);
 });
 
@@ -167,7 +167,7 @@ for (const op of ["news", "screenshot"]) {
     const calls = [];
     const [items] = await node.execute.call(ctx({ operation: op, query: "qq", url: "https://example.com" }, async (r) => { calls.push(r); return op === "news" ? { query: "qq", results: [] } : { url: "https://example.com/", screenshot: { format: "png", width: 1, height: 1, base64: "YQ==" } }; }, undefined));
     assert.ok(calls[0].url.endsWith(op === "news" ? "/v1/news" : "/v1/screenshot"), calls[0].url);
-    assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.7.5");
+    assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.0");
     assert.ok(items[0].json);
   });
   test(`0.7.0 ${op}: Pocket route refused before any request`, async () => {

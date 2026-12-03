@@ -24,17 +24,22 @@ test("package.json n8n block", () => {
   const p = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
   assert.ok(p.keywords.includes("n8n-community-node-package"));
   assert.deepEqual(p.n8n.nodes, ["dist/nodes/AgentSearch/AgentSearch.node.js"]);
-  assert.deepEqual(p.n8n.credentials, ["dist/credentials/AgentSearchWalletApi.credentials.js"]);
+  assert.deepEqual(p.n8n.credentials, ["dist/credentials/AgentSearchApiKeyApi.credentials.js", "dist/credentials/AgentSearchWalletApi.credentials.js"]);
+  assert.ok(p.keywords.includes("api-key"));
   assert.equal(p.dependencies, undefined, "no runtime dependencies");
 });
 
 test("backward compatible: credential is optional and only shown for paid operations; freeSearch is the default", () => {
   const d = node.description;
   assert.equal(d.version, 1);
-  assert.equal(d.credentials.length, 1);
-  assert.equal(d.credentials[0].name, new AgentSearchWalletApi().name);
+  assert.equal(d.credentials.length, 2);
+  // 0.8.0: optional card-paid API key, shown for every operation (precedence: API key > wallet > free relay)
+  assert.equal(d.credentials[0].name, "agentSearchApiKeyApi");
   assert.equal(d.credentials[0].required, false);
-  assert.deepEqual(d.credentials[0].displayOptions.show.operation, ["extract", "render", "searchAndRead", "news", "screenshot"]);
+  assert.equal(d.credentials[0].displayOptions, undefined);
+  assert.equal(d.credentials[1].name, new AgentSearchWalletApi().name);
+  assert.equal(d.credentials[1].required, false);
+  assert.deepEqual(d.credentials[1].displayOptions.show.operation, ["extract", "render", "searchAndRead", "news", "screenshot"]);
   const op = d.properties.find((p) => p.name === "operation");
   assert.equal(op.default, "freeSearch");
   assert.deepEqual(op.options.map((o) => o.value), ["freeSearch", "extract", "render", "news", "screenshot", "searchAndRead"]);

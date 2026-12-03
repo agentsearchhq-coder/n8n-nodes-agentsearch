@@ -34,17 +34,20 @@ import {
 export const FREE_RELAY_URL = 'https://relay.agentsearchhq.com/v1/search';
 export const RELAY_BASE_URL = 'https://relay.agentsearchhq.com';
 export const PORTAL_URL = 'https://agent.pocket.network';
-export const CLIENT_TAG = 'n8n-nodes-agentsearch/0.7.5';
+export const CLIENT_TAG = 'n8n-nodes-agentsearch/0.8.0';
 const DOCS = 'https://agentsearchhq.com/?utm_source=n8n-nodes-agentsearch&utm_medium=package';
 const GUIDE = 'https://agentsearchhq.com/blog/n8n-ai-agent-read-web-pages?utm_source=n8n-nodes-agentsearch&utm_medium=package';
+export const API_BASE_URL = 'https://api.agentsearchhq.com';
+export const BUY_KEY_URL = 'https://agentsearchhq.com/pricing#card';
+export const KEY_HINT = `No wallet? Buy a card-paid API key: ${BUY_KEY_URL}`;
 export const LIMIT_MESSAGE =
-	`Free AgentSearch limit reached (25 free searches per IP in total, then pay per call; they do not reset). For unlimited search plus extract (static pages) and render (JavaScript-heavy pages, or when extract returns thin content), use the paid API (AgentSearch's own x402 API on Base: Extract $0.002, Render $0.005 per call in USDC; Pocket route $0.005 optional). Docs: ${DOCS}`;
+	`Free AgentSearch limit reached (25 free searches per IP in total, then pay per call; they do not reset). For unlimited search plus extract (static pages) and render (JavaScript-heavy pages, or when extract returns thin content), use the paid API (AgentSearch's own x402 API on Base: Extract $0.002, Render $0.005 per call in USDC; Pocket route $0.005 optional). ${KEY_HINT} (then add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`;
 
 
 export const LIFE_LIMIT_MESSAGES: Record<string, string> = {
-	news: `Free AgentSearch news limit reached (10 free news searches per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.003 per call in USDC on Base via x402. Docs: ${DOCS}`,
-	searchAndRead: `Free AgentSearch search-and-read limit reached (10 free search-and-read calls per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.005 per call in USDC on Base via x402. Docs: ${DOCS}`,
-	screenshot: `Free AgentSearch screenshot limit reached (10 free screenshots per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.004 per call in USDC on Base via x402. Docs: ${DOCS}`,
+	news: `Free AgentSearch news limit reached (10 free news searches per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.003 per call in USDC on Base via x402. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`,
+	searchAndRead: `Free AgentSearch search-and-read limit reached (10 free search-and-read calls per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.005 per call in USDC on Base via x402. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`,
+	screenshot: `Free AgentSearch screenshot limit reached (10 free screenshots per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.004 per call in USDC on Base via x402. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`,
 };
 
 export const MIN_QUERY_CHARS = 2;
@@ -61,10 +64,10 @@ export const WALLET_SETUP =
 	GUIDE;
 
 export function paidOnlyMessage(op: PageOperation): string {
-	return `${op === 'extract' ? 'Extract' : 'Render'} is a paid operation (${op === 'extract' ? '$0.002' : '$0.005'} per call in USDC on Base via x402) and no wallet credential is set, so nothing was paid. ${WALLET_SETUP}`;
+	return `${op === 'extract' ? 'Extract' : 'Render'} is a paid operation (${op === 'extract' ? '$0.002' : '$0.005'} per call in USDC on Base via x402) and no wallet credential is set, so nothing was paid. ${WALLET_SETUP} ${KEY_HINT}`;
 }
 export function trialLimitMessage(op: PageOperation): string {
-	return `Free ${op} allowance for today is used up. Continue at ${op === 'extract' ? '$0.002' : '$0.005'} per call (x402, USDC on Base): ${WALLET_SETUP}`;
+	return `Free ${op} allowance for today is used up. Continue at ${op === 'extract' ? '$0.002' : '$0.005'} per call (x402, USDC on Base): ${WALLET_SETUP} ${KEY_HINT}`;
 }
 
 const headerOf = (headers: unknown, name: string): string | undefined => {
@@ -99,12 +102,17 @@ export class AgentSearch implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"]}}',
-		description: 'Free live web search for AI agents, plus News Search ($0.003), page Extract ($0.002), JavaScript Render ($0.005), Screenshot ($0.004), and Search + Read ($0.005) per call via x402',
+		description: 'Free live web search for AI agents, plus News Search ($0.003), page Extract ($0.002), JavaScript Render ($0.005), Screenshot ($0.004), and Search + Read ($0.005) per call via a card-paid API key or x402',
 		defaults: { name: 'AgentSearch' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [
+			{
+				// 0.8.0: card-paid prepaid key. Precedence: API key > wallet > free relay.
+				name: 'agentSearchApiKeyApi',
+				required: false,
+			},
 			{
 				name: 'agentSearchWalletApi',
 				required: false,
@@ -119,36 +127,36 @@ export class AgentSearch implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
-					{ name: 'Free Search', value: 'freeSearch', action: 'Search the web for free', description: 'Up to 5 results, 25 free searches per IP in total, no key' },
+					{ name: 'Free Search', value: 'freeSearch', action: 'Search the web for free', description: 'Up to 5 results, 25 free searches per IP in total, no key ($0.003 per call from your balance with a card-paid API key)' },
 					{
 						name: 'Extract Page',
 						value: 'extract',
 						action: 'Extract a page as markdown',
-						description: 'Read a page as clean markdown or text ($0.002 per call, wallet credential)',
+						description: 'Read a page as clean markdown or text ($0.002 per call, API key or wallet credential)',
 					},
 					{
 						name: 'Render Page',
 						value: 'render',
 						action: 'Render a dynamic page',
-						description: 'Load a JavaScript-heavy page in a headless browser and read it ($0.005 per call, wallet credential)',
+						description: 'Load a JavaScript-heavy page in a headless browser and read it ($0.005 per call, API key or wallet credential)',
 					},
 					{
 						name: 'News Search',
 						value: 'news',
 						action: 'Search recent news',
-						description: 'Recent news articles with date, source and snippet ($0.003 per call, not charged when no results; wallet credential; direct x402 only)',
+						description: 'Recent news articles with date, source and snippet ($0.003 per call, not charged when no results; API key or wallet credential)',
 					},
 					{
 						name: 'Screenshot',
 						value: 'screenshot',
 						action: 'Take a screenshot of a page',
-						description: 'Capture a page in a real headless browser as a PNG or JPEG binary ($0.004 per call, failed captures not charged; wallet credential; direct x402 only)',
+						description: 'Capture a page in a real headless browser as a PNG or JPEG binary ($0.004 per call, failed captures not charged; API key or wallet credential)',
 					},
 					{
 						name: 'Search and Read',
 						value: 'searchAndRead',
 						action: 'Search and read top pages',
-						description: 'Search the live web and return the top pages\' text in one paid call ($0.005, charged only when at least one page returns text; wallet credential; direct x402 only)',
+						description: 'Search the live web and return the top pages\' text in one paid call ($0.005, charged only when at least one page returns text; API key or wallet credential)',
 					},
 				],
 				default: 'freeSearch',
@@ -410,6 +418,13 @@ export class AgentSearch implements INodeType {
 		for (let i = 0; i < items.length; i++) {
 			try {
 				const operation = this.getNodeParameter('operation', i, 'freeSearch') as string;
+				// 0.8.0: a card-paid API key takes precedence over the wallet and the free relay.
+				const apiKey = await getApiKey.call(this, i);
+				if (apiKey) {
+					const r = await keyCall.call(this, operation as KeyOp, i, apiKey);
+					for (const it of r) out.push({ ...it, pairedItem: { item: i } });
+					continue;
+				}
 				if (operation === 'extract' || operation === 'render') {
 					const r = await readPage.call(this, operation, i, signedAtomic);
 					signedAtomic = r.signedAtomic;
@@ -446,7 +461,7 @@ export class AgentSearch implements INodeType {
 				} catch (e) {
 					const err = e as { httpCode?: unknown; statusCode?: unknown; response?: { status?: unknown } };
 					const status = err?.httpCode ?? err?.response?.status ?? err?.statusCode;
-					if (String(status) === '429') throw new NodeOperationError(this.getNode(), LIMIT_MESSAGE, { itemIndex: i });
+					if (String(status) === '429' || String(status) === '402') throw new NodeOperationError(this.getNode(), LIMIT_MESSAGE, { itemIndex: i });
 					const code = Number(status);
 					if (code >= 400 && code < 500 && code !== 408) {
 						throw new NodeOperationError(
@@ -762,13 +777,7 @@ async function freeLifeTool(
 	return { json: res };
 }
 
-async function directPaid(
-	this: IExecuteFunctions,
-	op: DirectOp,
-	i: number,
-	signedBefore: bigint,
-): Promise<{ json: IDataObject; binary?: IBinaryKeyData; signedAtomic: bigint }> {
-	const meta = DIRECT_OPS[op];
+function directBody(this: IExecuteFunctions, op: DirectOp, i: number): IDataObject {
 	let body: IDataObject;
 	if (op === 'screenshot') {
 		const url = String(this.getNodeParameter('url', i) ?? '').trim();
@@ -796,6 +805,18 @@ async function directPaid(
 		}
 		Object.assign(body, filtersBody(this.getNodeParameter('filters', i, {}) as IDataObject));
 	}
+
+	return body;
+}
+
+async function directPaid(
+	this: IExecuteFunctions,
+	op: DirectOp,
+	i: number,
+	signedBefore: bigint,
+): Promise<{ json: IDataObject; binary?: IBinaryKeyData; signedAtomic: bigint }> {
+	const meta = DIRECT_OPS[op];
+	const body = directBody.call(this, op, i);
 
 	let creds: ICredentialDataDecryptedObject | undefined;
 	try {
@@ -946,3 +967,155 @@ async function directPaid(
 	return { json: { ...data, payment, portal: null }, signedAtomic };
 }
 
+
+// ---------------------------------------------------------------------------
+// 0.8.0: card-paid prepaid API key (as_live_...). With a key, every operation calls
+// https://api.agentsearchhq.com/v1/{tool} with "Authorization: Bearer <key>" and never x402 or the relay.
+// The key is never logged, echoed in errors, or written to the output.
+// ---------------------------------------------------------------------------
+
+type KeyOp = 'freeSearch' | PageOperation | DirectOp;
+export const KEY_OPS: Record<KeyOp, { path: string; label: string; price: string }> = {
+	freeSearch: { path: 'search', label: 'Search', price: '$0.003' },
+	extract: { path: 'extract', label: 'Extract', price: '$0.002' },
+	render: { path: 'render', label: 'Render', price: '$0.005' },
+	news: { path: 'news', label: 'News Search', price: '$0.003' },
+	searchAndRead: { path: 'search_and_read', label: 'Search and Read', price: '$0.005' },
+	screenshot: { path: 'screenshot', label: 'Screenshot', price: '$0.004' },
+};
+const KEY_CRED = '"AgentSearch API Key (card-paid)" credential';
+
+async function getApiKey(this: IExecuteFunctions, i: number): Promise<string | undefined> {
+	let creds: ICredentialDataDecryptedObject | undefined;
+	try {
+		creds = await this.getCredentials<ICredentialDataDecryptedObject>('agentSearchApiKeyApi', i);
+	} catch {
+		return undefined; // no API key credential attached: wallet or free relay as before
+	}
+	const key = String(creds?.apiKey ?? '').trim();
+	if (!key) return undefined;
+	if (!/^as_[A-Za-z0-9_-]+$/.test(key)) {
+		throw new NodeOperationError(
+			this.getNode(),
+			`The ${KEY_CRED} does not look like an AgentSearch key (it should start with as_live_). Nothing was sent. Buy or replace a key: ${BUY_KEY_URL}`,
+			{ itemIndex: i },
+		);
+	}
+	return key;
+}
+
+export function keyErrorText(body: unknown): { code: string; message: string; topUp: string[] } {
+	const b = (body && typeof body === 'object' ? body : {}) as IDataObject;
+	let code = '';
+	let message = '';
+	const e = b.error as unknown;
+	if (typeof e === 'string') code = e;
+	else if (e && typeof e === 'object') {
+		code = String((e as IDataObject).code ?? '');
+		message = String((e as IDataObject).message ?? '');
+	}
+	if (!message && typeof b.message === 'string') message = b.message;
+	if (!message && typeof b.detail === 'string') message = b.detail;
+	if (!code && !message) message = errorText(body);
+	const topUp = Array.isArray(b.top_up)
+		? (b.top_up as unknown[])
+				.map((t) => (t && typeof t === 'object' ? String((t as IDataObject).buy_url ?? '') : ''))
+				.filter((u) => /^https:\/\//.test(u))
+		: [];
+	return { code, message: message.slice(0, 300), topUp };
+}
+
+function keyBody(this: IExecuteFunctions, op: KeyOp, i: number): { body: IDataObject; dropped: string[] } {
+	if (op === 'freeSearch') {
+		const query = String(this.getNodeParameter('query', i) ?? '').trim();
+		if (!query) throw new NodeOperationError(this.getNode(), 'Query is empty', { itemIndex: i });
+		if (query.length < MIN_QUERY_CHARS) throw new NodeOperationError(this.getNode(), QUERY_TOO_SHORT_MESSAGE, { itemIndex: i });
+		return { body: { query, max_results: this.getNodeParameter('maxResults', i, 5) as number }, dropped: [] };
+	}
+	if (op === 'extract' || op === 'render') {
+		const full = buildBody.call(this, op, i);
+		// Same bodies as the direct x402 API: extract reads {url, max_chars (1-50000)}, render reads {url}.
+		const body: IDataObject = { url: full.url };
+		if (op === 'extract') body.max_chars = Math.min(Math.max(Number(full.max_chars) || 20000, 1), 50000);
+		const dropped = Object.keys(full).filter((k) => !(k in body));
+		return { body, dropped };
+	}
+	if (op === 'news' || op === 'searchAndRead' || op === 'screenshot') return { body: directBody.call(this, op, i), dropped: [] };
+	throw new NodeOperationError(this.getNode(), `Unknown operation: ${String(op)}`, { itemIndex: i });
+}
+
+async function keyCall(this: IExecuteFunctions, op: KeyOp, i: number, apiKey: string): Promise<INodeExecutionData[]> {
+	const meta = KEY_OPS[op];
+	if (!meta) throw new NodeOperationError(this.getNode(), `Unknown operation: ${String(op)}`, { itemIndex: i });
+	const { body, dropped } = keyBody.call(this, op, i);
+	let res: FullResponse;
+	try {
+		res = await post.call(this, `${API_BASE_URL}/v1/${meta.path}`, body, { Authorization: `Bearer ${apiKey}` });
+	} catch (e) {
+		const msg = String((e as Error)?.message ?? '').split(apiKey).join('[key]');
+		throw new NodeOperationError(
+			this.getNode(),
+			`AgentSearch ${meta.label} request failed before a reply (${msg}). Calls are charged only on success.`,
+			{ itemIndex: i },
+		);
+	}
+	const status = res.statusCode;
+	if (status < 200 || status >= 300) {
+		const { code, message, topUp } = keyErrorText(res.body);
+		const detail = `${code}${code && message ? ': ' : ''}${message}`;
+		let text: string;
+		if (status === 401) {
+			text = `AgentSearch rejected the API key (HTTP 401 ${detail}). Fix the key on the ${KEY_CRED} (a replaced key stops working); buy or replace one at ${BUY_KEY_URL}. Do not retry with the same key. Nothing was charged.`;
+		} else if (status === 402) {
+			text = `Your AgentSearch API key is out of credit (HTTP 402 ${detail}). Top up${topUp.length ? `: ${topUp.join(' , ')}` : ` at ${BUY_KEY_URL}`} (the same key keeps working after a top-up). Do not retry until you top up. Nothing was charged.`;
+		} else if (status === 403) {
+			text = `AgentSearch suspended this API key (HTTP 403 ${detail}). Contact AgentSearchhq@gmail.com. Do not retry. Nothing was charged.`;
+		} else if (status === 429) {
+			text = `AgentSearch rate limit for this API key (HTTP 429 ${detail}). Back off and retry later (per key: 600 requests a minute, 4 at a time; daily_cap means the $10.00 per UTC day default was reached). Nothing was charged.`;
+		} else if (status >= 400 && status < 500 && status !== 408) {
+			text = `AgentSearch rejected the request (HTTP ${status} ${detail}). Fix the input before retrying; retrying the same request will fail again. Nothing was charged.`;
+		} else {
+			text = `AgentSearch ${meta.label} failed (HTTP ${status} ${detail}). Failed calls are not charged.`;
+		}
+		throw new NodeOperationError(this.getNode(), text, { itemIndex: i });
+	}
+
+	const data: IDataObject = res.body && typeof res.body === 'object' ? { ...(res.body as IDataObject) } : { result: res.body as string };
+	delete data.provider;
+	const charged = headerOf(res.headers, 'x-agentsearch-charged-usd');
+	const balance = headerOf(res.headers, 'x-agentsearch-balance-usd');
+	const billing: IDataObject = {
+		route: 'agentsearch-api-key',
+		price_usd: meta.price,
+		charged_usd: charged ?? null,
+		balance_usd: balance ?? null,
+		low_balance: String(headerOf(res.headers, 'x-agentsearch-low-balance') ?? '').toLowerCase() === 'true',
+		...(dropped.length ? { dropped_fields: dropped } : {}),
+	};
+
+	if (op === 'freeSearch') {
+		const split = this.getNodeParameter('split', i, false) as boolean;
+		if (split) return ((data.results as IDataObject[] | undefined) ?? []).map((r) => ({ json: { query: body.query, ...r } }));
+		return [{ json: { ...data, billing } }];
+	}
+	if (op === 'screenshot') {
+		const shot = (data.screenshot && typeof data.screenshot === 'object' ? data.screenshot : data) as IDataObject;
+		const b64 = typeof shot.base64 === 'string' ? shot.base64 : '';
+		const { base64: _omit, ...shotMeta } = shot;
+		const json: IDataObject = { ...data, ...(data.screenshot ? { screenshot: shotMeta } : shotMeta), billing };
+		if (!data.screenshot) delete json.base64;
+		if (!b64) return [{ json }];
+		const o = (this.getNodeParameter('screenshotOptions', i, {}) ?? {}) as IDataObject;
+		const prop = String(o.binaryProperty || 'data');
+		const rawFormat = String(shot.format || body.format || 'png').toLowerCase();
+		const format = rawFormat === 'jpg' || rawFormat === 'jpeg' ? 'jpeg' : 'png';
+		const mimeType = `image/${format}`;
+		const fileName = `screenshot.${format === 'jpeg' ? 'jpg' : format}`;
+		const buf = Buffer.from(b64, 'base64');
+		const bin = this.helpers.prepareBinaryData
+			? await this.helpers.prepareBinaryData(buf, fileName, mimeType)
+			: { data: b64, mimeType, fileName, fileExtension: format === 'jpeg' ? 'jpg' : format };
+		return [{ json, binary: { [prop]: bin as IBinaryKeyData[string] } }];
+	}
+	return [{ json: { ...data, billing } }];
+}

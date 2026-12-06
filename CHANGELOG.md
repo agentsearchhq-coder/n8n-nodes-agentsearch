@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1 (2026-12-05)
+
+- **Card key first when the free tier runs out.** The free-limit errors (search, news, search and read, screenshot, the extract/render allowance, and the "no wallet" message) now list the card-paid API key as the first, easiest option (no crypto wallet needed) and the wallet (x402, USDC on Base) as the second. The card link carries a conversion marker (`utm_source=n8n-nodes-agentsearch`).
+- README: "Need more than the free tier? Get a card key" line at the top and in "Hit the 429?".
+- No behavior change otherwise: same credentials, precedence (API key > wallet > free relay), prices and free allowances.
+
+## 0.8.0 (2026-12-03)
+
+- New optional credential **AgentSearch API Key (card-paid)**: with a prepaid `as_live_...` key every operation calls `https://api.agentsearchhq.com/v1/{tool}` with a Bearer key. Precedence API key > wallet > free relay. Free-limit errors point to https://agentsearchhq.com/pricing#card.
+
 ## 0.7.5 (2026-11-21)
 
 - News, Search and Read, and Screenshot use the free relay when no wallet credential is set (10 free calls per IP in total each). With a wallet credential they still pay on the direct x402 API as before. The client tag is `n8n-nodes-agentsearch/0.7.5`.

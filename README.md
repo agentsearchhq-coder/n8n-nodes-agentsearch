@@ -2,6 +2,8 @@
 
 n8n community node for [AgentSearch](https://agentsearchhq.com/?utm_source=n8n-nodes-agentsearch&utm_medium=package): live web search for workflows and AI agents.
 
+**Need more than the free tier? Get a card key.** Buy a prepaid AgentSearch API key by card (Stripe, $5 minimum, no crypto wallet needed) at [agentsearchhq.com/pricing#card](https://agentsearchhq.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=n8n-cardkey-first#card) and add it as an **AgentSearch API Key (card-paid)** credential. See [Pay by card](#pay-by-card-api-key-new-in-080).
+
 - **Free Search**: up to 5 results per call, 25 free searches per IP in total, **no credentials**.
 - **Extract Page** (new in 0.3.0): read a page as clean markdown or text. $0.002 per call (x402, USDC on Base).
 - **Render Page** (new in 0.3.0): load a JavaScript-heavy page in a headless browser, then read it (markdown, text, HTML, links, optional screenshot). $0.005 per call.
@@ -31,7 +33,7 @@ Output (default):
 
 If the free search allowance is used up (25 free searches per IP in total, lifetime; they do not reset. Then HTTP 429/402) the node fails with an explanation; enable *Continue On Fail* to keep the workflow running.
 
-**Hit the 429?** No wallet? Buy a card-paid API key: https://agentsearchhq.com/pricing#card. Search then costs $0.003 per call from your balance, with no free limit (see [Pay by card](#pay-by-card-api-key-new-in-080)). Extract (full page text) and Render (JS pages) are in this node too, at $0.002 / $0.005 per call: see below.
+**Hit the 429?** Need more than the free tier? Get a card key (no crypto wallet needed): https://agentsearchhq.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=n8n-cardkey-first#card . Search then costs $0.003 per call from your balance, with no free limit (see [Pay by card](#pay-by-card-api-key-new-in-080)). Extract (full page text) and Render (JS pages) are in this node too, at $0.002 / $0.005 per call: see below.
 
 ## Pay by card (API key, new in 0.8.0)
 

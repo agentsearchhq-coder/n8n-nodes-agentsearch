@@ -62,7 +62,7 @@ for (const [operation, params, path, body] of ROUTES) {
     assert.equal(r.url, `https://api.agentsearchhq.com/v1/${path}`);
     assert.equal(r.headers.Authorization, `Bearer ${KEY}`);
     assert.equal(r.headers["PAYMENT-SIGNATURE"], undefined);
-    assert.equal(r.headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.0");
+    assert.equal(r.headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.1");
     assert.deepEqual(r.body, body);
     assert.equal(items.length, 1);
     assert.equal(items[0].json.provider, undefined);
@@ -152,10 +152,19 @@ test("keyErrorText handles string and object error shapes", () => {
 });
 
 test("free-tier exhaustion messages point wallet-less users to a card key", async () => {
-  assert.equal(KEY_HINT, "No wallet? Buy a card-paid API key: https://agentsearchhq.com/pricing#card");
+  assert.equal(KEY_HINT, "Keep going with no crypto wallet needed: buy a card-paid API key ($5 minimum, Stripe): https://agentsearchhq.com/pricing?utm_source=n8n-nodes-agentsearch&utm_medium=limit-message&utm_campaign=cardkey-first#card");
   for (const m of [LIMIT_MESSAGE, ...Object.values(LIFE_LIMIT_MESSAGES), trialLimitMessage("extract"), paidOnlyMessage("render")]) {
     assert.ok(m.includes(KEY_HINT), m);
   }
   // relay 402 on free search is also the limit message
   await assert.rejects(node.execute.call(ctx({ query: "qq" }, async () => { throw Object.assign(new Error("x"), { httpCode: "402" }); })), (e) => e.message === LIMIT_MESSAGE);
+});
+
+test("0.8.1: card key is the first option in every limit message, wallet second", () => {
+  for (const m of [LIMIT_MESSAGE, ...Object.values(LIFE_LIMIT_MESSAGES), trialLimitMessage("extract"), paidOnlyMessage("render")]) {
+    const card = m.indexOf("no crypto wallet needed");
+    const wallet = m.search(/Or, (if you already have a crypto wallet|with a crypto wallet)/);
+    assert.ok(card >= 0 && wallet > card, m.slice(0, 120));
+    assert.ok(m.indexOf("utm_campaign=cardkey-first#card") > 0);
+  }
 });

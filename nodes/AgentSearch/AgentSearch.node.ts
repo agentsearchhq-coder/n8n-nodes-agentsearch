@@ -34,20 +34,22 @@ import {
 export const FREE_RELAY_URL = 'https://relay.agentsearchhq.com/v1/search';
 export const RELAY_BASE_URL = 'https://relay.agentsearchhq.com';
 export const PORTAL_URL = 'https://agent.pocket.network';
-export const CLIENT_TAG = 'n8n-nodes-agentsearch/0.8.0';
+export const CLIENT_TAG = 'n8n-nodes-agentsearch/0.8.1';
 const DOCS = 'https://agentsearchhq.com/?utm_source=n8n-nodes-agentsearch&utm_medium=package';
 const GUIDE = 'https://agentsearchhq.com/blog/n8n-ai-agent-read-web-pages?utm_source=n8n-nodes-agentsearch&utm_medium=package';
 export const API_BASE_URL = 'https://api.agentsearchhq.com';
 export const BUY_KEY_URL = 'https://agentsearchhq.com/pricing#card';
-export const KEY_HINT = `No wallet? Buy a card-paid API key: ${BUY_KEY_URL}`;
+// 0.8.1: the card key is the first option shown when the free tier runs out; the link carries a conversion marker.
+export const BUY_KEY_URL_CAP = 'https://agentsearchhq.com/pricing?utm_source=n8n-nodes-agentsearch&utm_medium=limit-message&utm_campaign=cardkey-first#card';
+export const KEY_HINT = `Keep going with no crypto wallet needed: buy a card-paid API key ($5 minimum, Stripe): ${BUY_KEY_URL_CAP}`;
 export const LIMIT_MESSAGE =
-	`Free AgentSearch limit reached (25 free searches per IP in total, then pay per call; they do not reset). For unlimited search plus extract (static pages) and render (JavaScript-heavy pages, or when extract returns thin content), use the paid API (AgentSearch's own x402 API on Base: Extract $0.002, Render $0.005 per call in USDC; Pocket route $0.005 optional). ${KEY_HINT} (then add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`;
+	`Free AgentSearch limit reached (25 free searches per IP in total, then pay per call; they do not reset). ${KEY_HINT} (then add it as an "AgentSearch API Key (card-paid)" credential: search, extract, render and the other operations then bill from its balance, with no free limit). Or, if you already have a crypto wallet, use the paid API for unlimited search plus extract (static pages) and render (JavaScript-heavy pages, or when extract returns thin content): AgentSearch's own x402 API on Base, Extract $0.002, Render $0.005 per call in USDC; Pocket route $0.005 optional. Docs: ${DOCS}`;
 
 
 export const LIFE_LIMIT_MESSAGES: Record<string, string> = {
-	news: `Free AgentSearch news limit reached (10 free news searches per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.003 per call in USDC on Base via x402. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`,
-	searchAndRead: `Free AgentSearch search-and-read limit reached (10 free search-and-read calls per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.005 per call in USDC on Base via x402. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`,
-	screenshot: `Free AgentSearch screenshot limit reached (10 free screenshots per IP in total, then pay per call; they do not reset). Add an AgentSearch Wallet API credential to this node to pay $0.004 per call in USDC on Base via x402. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Docs: ${DOCS}`,
+	news: `Free AgentSearch news limit reached (10 free news searches per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.003 per call in USDC on Base via x402. Docs: ${DOCS}`,
+	searchAndRead: `Free AgentSearch search-and-read limit reached (10 free search-and-read calls per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.005 per call in USDC on Base via x402. Docs: ${DOCS}`,
+	screenshot: `Free AgentSearch screenshot limit reached (10 free screenshots per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.004 per call in USDC on Base via x402. Docs: ${DOCS}`,
 };
 
 export const MIN_QUERY_CHARS = 2;
@@ -64,10 +66,10 @@ export const WALLET_SETUP =
 	GUIDE;
 
 export function paidOnlyMessage(op: PageOperation): string {
-	return `${op === 'extract' ? 'Extract' : 'Render'} is a paid operation (${op === 'extract' ? '$0.002' : '$0.005'} per call in USDC on Base via x402) and no wallet credential is set, so nothing was paid. ${WALLET_SETUP} ${KEY_HINT}`;
+	return `${op === 'extract' ? 'Extract' : 'Render'} is a paid operation (${op === 'extract' ? '$0.002' : '$0.005'} per call in USDC on Base via x402) and no wallet credential is set, so nothing was paid. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet: ${WALLET_SETUP}`;
 }
 export function trialLimitMessage(op: PageOperation): string {
-	return `Free ${op} allowance for today is used up. Continue at ${op === 'extract' ? '$0.002' : '$0.005'} per call (x402, USDC on Base): ${WALLET_SETUP} ${KEY_HINT}`;
+	return `Free ${op} allowance for today is used up. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, continue at ${op === 'extract' ? '$0.002' : '$0.005'} per call (x402, USDC on Base): ${WALLET_SETUP}`;
 }
 
 const headerOf = (headers: unknown, name: string): string | undefined => {

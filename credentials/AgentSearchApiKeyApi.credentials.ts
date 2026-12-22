@@ -8,7 +8,7 @@ import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INo
 export class AgentSearchApiKeyApi implements ICredentialType {
 	name = 'agentSearchApiKeyApi';
 
-	displayName = 'AgentSearch API Key (card-paid)';
+	displayName = 'AgentSearch Card-Paid API';
 
 	icon: Icon = { light: 'file:agentsearch.svg', dark: 'file:agentsearch.dark.svg' };
 

@@ -8,7 +8,8 @@ const { AgentSearchWalletApi } = require("../dist/credentials/AgentSearchWalletA
 const { DIRECT_PAYEE, PORTAL_PAYEE, USDC_BASE } = require("../dist/nodes/AgentSearch/x402.js");
 const { vectors } = JSON.parse(readFileSync(new URL("./x402-vectors.json", import.meta.url)));
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64");
-const node = new AgentSearch();
+const versioned = new AgentSearch();
+const node = versioned.nodeVersions[1]; // existing tests cover workflows saved with node version 1 (0.2.x-0.8.1)
 const PRICES = { extract: "2000", render: "5000", search_and_read: "5000" };
 function ctx(params, httpRequest, creds) {
   return { getInputData: () => [{ json: {} }], getNodeParameter: (n, _i, d) => (n in params ? params[n] : d),
@@ -113,7 +114,7 @@ test("searchAndRead with no wallet uses the free relay", async () => {
   c.getCredentials = async () => { throw new Error("Node does not have any credentials set"); };
   const [items] = await node.execute.call(c);
   assert.equal(calls[0].url, "https://relay.agentsearchhq.com/v1/search_and_read");
-  assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.1");
+  assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.9.0");
   assert.deepEqual(items[0].json.results, []);
 });
 
@@ -167,7 +168,7 @@ for (const op of ["news", "screenshot"]) {
     const calls = [];
     const [items] = await node.execute.call(ctx({ operation: op, query: "qq", url: "https://example.com" }, async (r) => { calls.push(r); return op === "news" ? { query: "qq", results: [] } : { url: "https://example.com/", screenshot: { format: "png", width: 1, height: 1, base64: "YQ==" } }; }, undefined));
     assert.ok(calls[0].url.endsWith(op === "news" ? "/v1/news" : "/v1/screenshot"), calls[0].url);
-    assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.1");
+    assert.equal(calls[0].headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.9.0");
     assert.ok(items[0].json);
   });
   test(`0.7.0 ${op}: Pocket route refused before any request`, async () => {

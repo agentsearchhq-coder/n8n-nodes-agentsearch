@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 (2026-12-22)
+
+Fixes the four n8n community-node verification findings on 0.8.1.
+
+- **Authentication selector (new node version 2).** New nodes are created as node version 2, which adds an **Authentication** selector: **API Key (Card-Paid)**, **None (Free)** (default) or **Wallet**. Only the credential for the chosen method is shown and used, so the node uses one credential at a time.
+- **Resource selector.** The six operations are grouped under **Resource**: **Search** (Free Search, News Search, Search and Read) and **Page** (Extract Page, Render Page, Screenshot). Operation values are unchanged, so expressions and stored parameters keep working.
+- **Existing workflows keep working.** The node is now versioned (versions 1 and 2, default 2). Workflows saved with node version 1 keep the original flat Operation list and the original behavior (API key if set, else wallet if set, else free relay).
+- Operation options are alphabetized by name (version 1 list and each version 2 resource).
+- The card-paid API key credential display name is now **AgentSearch Card-Paid API** (was "AgentSearch API Key (card-paid)"). The credential name `agentSearchApiKeyApi` is unchanged, so saved credentials keep working.
+- Dev only: `@n8n/node-cli` and the default `eslint.config.mjs` so `npx @n8n/node-cli lint` runs locally. Three unused `_omit` variables removed. The client tag is `n8n-nodes-agentsearch/0.9.0`.
+
 ## 0.8.1 (2026-12-05)
 
 - **Card key first when the free tier runs out.** The free-limit errors (search, news, search and read, screenshot, the extract/render allowance, and the "no wallet" message) now list the card-paid API key as the first, easiest option (no crypto wallet needed) and the wallet (x402, USDC on Base) as the second. The card link carries a conversion marker (`utm_source=n8n-nodes-agentsearch`).

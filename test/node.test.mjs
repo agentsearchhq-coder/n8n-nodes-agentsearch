@@ -17,7 +17,8 @@ function ctx(params, httpRequest, creds) {
     helpers: { httpRequest },
   };
 }
-const node = new AgentSearch();
+const versioned = new AgentSearch();
+const node = versioned.nodeVersions[1]; // existing tests cover workflows saved with node version 1 (0.2.x-0.8.1)
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64");
 
 test("package.json n8n block", () => {
@@ -42,7 +43,7 @@ test("backward compatible: credential is optional and only shown for paid operat
   assert.deepEqual(d.credentials[1].displayOptions.show.operation, ["extract", "render", "searchAndRead", "news", "screenshot"]);
   const op = d.properties.find((p) => p.name === "operation");
   assert.equal(op.default, "freeSearch");
-  assert.deepEqual(op.options.map((o) => o.value), ["freeSearch", "extract", "render", "news", "screenshot", "searchAndRead"]);
+  assert.deepEqual(op.options.map((o) => o.value), ["extract", "freeSearch", "news", "render", "screenshot", "searchAndRead"]);
 });
 
 test("free search (mocked) + split, no credentials touched", async () => {

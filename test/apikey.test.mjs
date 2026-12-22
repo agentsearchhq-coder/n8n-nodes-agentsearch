@@ -9,7 +9,8 @@ const { AgentSearchApiKeyApi } = require("../dist/credentials/AgentSearchApiKeyA
 const { vectors } = JSON.parse(readFileSync(new URL("./x402-vectors.json", import.meta.url)));
 
 const KEY = "as_live_TESTKEY0123456789abcdef";
-const node = new AgentSearch();
+const versioned = new AgentSearch();
+const node = versioned.nodeVersions[1]; // existing tests cover workflows saved with node version 1 (0.2.x-0.8.1)
 // creds: { agentSearchApiKeyApi?: {...}, agentSearchWalletApi?: {...} }
 function ctx(params, httpRequest, creds = {}) {
   return {
@@ -35,7 +36,7 @@ const noKeyLeak = (calls, items) => {
 test("credential: one password field, Bearer auth, free GET /v1/balance test", () => {
   const c = new AgentSearchApiKeyApi();
   assert.equal(c.name, "agentSearchApiKeyApi");
-  assert.equal(c.displayName, "AgentSearch API Key (card-paid)");
+  assert.equal(c.displayName, "AgentSearch Card-Paid API");
   assert.equal(c.properties.length, 1);
   assert.equal(c.properties[0].name, "apiKey");
   assert.equal(c.properties[0].typeOptions.password, true);
@@ -62,7 +63,7 @@ for (const [operation, params, path, body] of ROUTES) {
     assert.equal(r.url, `https://api.agentsearchhq.com/v1/${path}`);
     assert.equal(r.headers.Authorization, `Bearer ${KEY}`);
     assert.equal(r.headers["PAYMENT-SIGNATURE"], undefined);
-    assert.equal(r.headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.8.1");
+    assert.equal(r.headers["X-Agent-Client"], "n8n-nodes-agentsearch/0.9.0");
     assert.deepEqual(r.body, body);
     assert.equal(items.length, 1);
     assert.equal(items[0].json.provider, undefined);

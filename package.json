@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-agentsearch",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "author": {
     "name": "AgentSearch",
     "email": "AgentSearchhq@gmail.com",
@@ -54,9 +54,10 @@
     "n8n-workflow": "*"
   },
   "devDependencies": {
+    "@n8n/node-cli": "^1.7.3",
+    "@types/node": "^22.10.0",
     "n8n-workflow": "^1.82.0",
-    "typescript": "^5.7.0",
-    "@types/node": "^22.10.0"
+    "typescript": "^5.7.0"
   },
   "repository": {
     "type": "git",

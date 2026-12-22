@@ -12,7 +12,7 @@ import type {
 	INodeTypeDescription,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, VersionedNodeType } from 'n8n-workflow';
 import {
 	addressOf,
 	atomicToUsd,
@@ -34,7 +34,7 @@ import {
 export const FREE_RELAY_URL = 'https://relay.agentsearchhq.com/v1/search';
 export const RELAY_BASE_URL = 'https://relay.agentsearchhq.com';
 export const PORTAL_URL = 'https://agent.pocket.network';
-export const CLIENT_TAG = 'n8n-nodes-agentsearch/0.8.1';
+export const CLIENT_TAG = 'n8n-nodes-agentsearch/0.9.0';
 const DOCS = 'https://agentsearchhq.com/?utm_source=n8n-nodes-agentsearch&utm_medium=package';
 const GUIDE = 'https://agentsearchhq.com/blog/n8n-ai-agent-read-web-pages?utm_source=n8n-nodes-agentsearch&utm_medium=package';
 export const API_BASE_URL = 'https://api.agentsearchhq.com';
@@ -43,13 +43,13 @@ export const BUY_KEY_URL = 'https://agentsearchhq.com/pricing#card';
 export const BUY_KEY_URL_CAP = 'https://agentsearchhq.com/pricing?utm_source=n8n-nodes-agentsearch&utm_medium=limit-message&utm_campaign=cardkey-first#card';
 export const KEY_HINT = `Keep going with no crypto wallet needed: buy a card-paid API key ($5 minimum, Stripe): ${BUY_KEY_URL_CAP}`;
 export const LIMIT_MESSAGE =
-	`Free AgentSearch limit reached (25 free searches per IP in total, then pay per call; they do not reset). ${KEY_HINT} (then add it as an "AgentSearch API Key (card-paid)" credential: search, extract, render and the other operations then bill from its balance, with no free limit). Or, if you already have a crypto wallet, use the paid API for unlimited search plus extract (static pages) and render (JavaScript-heavy pages, or when extract returns thin content): AgentSearch's own x402 API on Base, Extract $0.002, Render $0.005 per call in USDC; Pocket route $0.005 optional. Docs: ${DOCS}`;
+	`Free AgentSearch limit reached (25 free searches per IP in total, then pay per call; they do not reset). ${KEY_HINT} (then add it as an "AgentSearch Card-Paid API" credential: search, extract, render and the other operations then bill from its balance, with no free limit). Or, if you already have a crypto wallet, use the paid API for unlimited search plus extract (static pages) and render (JavaScript-heavy pages, or when extract returns thin content): AgentSearch's own x402 API on Base, Extract $0.002, Render $0.005 per call in USDC; Pocket route $0.005 optional. Docs: ${DOCS}`;
 
 
 export const LIFE_LIMIT_MESSAGES: Record<string, string> = {
-	news: `Free AgentSearch news limit reached (10 free news searches per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.003 per call in USDC on Base via x402. Docs: ${DOCS}`,
-	searchAndRead: `Free AgentSearch search-and-read limit reached (10 free search-and-read calls per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.005 per call in USDC on Base via x402. Docs: ${DOCS}`,
-	screenshot: `Free AgentSearch screenshot limit reached (10 free screenshots per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.004 per call in USDC on Base via x402. Docs: ${DOCS}`,
+	news: `Free AgentSearch news limit reached (10 free news searches per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch Card-Paid API" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.003 per call in USDC on Base via x402. Docs: ${DOCS}`,
+	searchAndRead: `Free AgentSearch search-and-read limit reached (10 free search-and-read calls per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch Card-Paid API" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.005 per call in USDC on Base via x402. Docs: ${DOCS}`,
+	screenshot: `Free AgentSearch screenshot limit reached (10 free screenshots per IP in total, then pay per call; they do not reset). ${KEY_HINT} (add it as an "AgentSearch Card-Paid API" credential). Or, with a crypto wallet, add an AgentSearch Wallet API credential to this node to pay $0.004 per call in USDC on Base via x402. Docs: ${DOCS}`,
 };
 
 export const MIN_QUERY_CHARS = 2;
@@ -66,10 +66,10 @@ export const WALLET_SETUP =
 	GUIDE;
 
 export function paidOnlyMessage(op: PageOperation): string {
-	return `${op === 'extract' ? 'Extract' : 'Render'} is a paid operation (${op === 'extract' ? '$0.002' : '$0.005'} per call in USDC on Base via x402) and no wallet credential is set, so nothing was paid. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet: ${WALLET_SETUP}`;
+	return `${op === 'extract' ? 'Extract' : 'Render'} is a paid operation (${op === 'extract' ? '$0.002' : '$0.005'} per call in USDC on Base via x402) and no wallet credential is set, so nothing was paid. ${KEY_HINT} (add it as an "AgentSearch Card-Paid API" credential). Or, with a crypto wallet: ${WALLET_SETUP}`;
 }
 export function trialLimitMessage(op: PageOperation): string {
-	return `Free ${op} allowance for today is used up. ${KEY_HINT} (add it as an "AgentSearch API Key (card-paid)" credential). Or, with a crypto wallet, continue at ${op === 'extract' ? '$0.002' : '$0.005'} per call (x402, USDC on Base): ${WALLET_SETUP}`;
+	return `Free ${op} allowance for today is used up. ${KEY_HINT} (add it as an "AgentSearch Card-Paid API" credential). Or, with a crypto wallet, continue at ${op === 'extract' ? '$0.002' : '$0.005'} per call (x402, USDC on Base): ${WALLET_SETUP}`;
 }
 
 const headerOf = (headers: unknown, name: string): string | undefined => {
@@ -96,7 +96,10 @@ function errorText(body: unknown): string {
 	}
 }
 
-export class AgentSearch implements INodeType {
+// Node version 1 (0.2.x-0.8.1): flat Operation list, both credentials offered, runtime precedence
+// API key > wallet > free relay. Kept unchanged in behavior so workflows saved with typeVersion 1 keep working.
+// New nodes are created as version 2 (see AgentSearch below).
+class AgentSearchV1 {
 	description: INodeTypeDescription = {
 		displayName: 'AgentSearch',
 		name: 'agentSearch',
@@ -129,24 +132,24 @@ export class AgentSearch implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
-					{ name: 'Free Search', value: 'freeSearch', action: 'Search the web for free', description: 'Up to 5 results, 25 free searches per IP in total, no key ($0.003 per call from your balance with a card-paid API key)' },
 					{
 						name: 'Extract Page',
 						value: 'extract',
 						action: 'Extract a page as markdown',
 						description: 'Read a page as clean markdown or text ($0.002 per call, API key or wallet credential)',
 					},
-					{
-						name: 'Render Page',
-						value: 'render',
-						action: 'Render a dynamic page',
-						description: 'Load a JavaScript-heavy page in a headless browser and read it ($0.005 per call, API key or wallet credential)',
-					},
+					{ name: 'Free Search', value: 'freeSearch', action: 'Search the web for free', description: 'Up to 5 results, 25 free searches per IP in total, no key ($0.003 per call from your balance with a card-paid API key)' },
 					{
 						name: 'News Search',
 						value: 'news',
 						action: 'Search recent news',
 						description: 'Recent news articles with date, source and snippet ($0.003 per call, not charged when no results; API key or wallet credential)',
+					},
+					{
+						name: 'Render Page',
+						value: 'render',
+						action: 'Render a dynamic page',
+						description: 'Load a JavaScript-heavy page in a headless browser and read it ($0.005 per call, API key or wallet credential)',
 					},
 					{
 						name: 'Screenshot',
@@ -420,21 +423,32 @@ export class AgentSearch implements INodeType {
 		for (let i = 0; i < items.length; i++) {
 			try {
 				const operation = this.getNodeParameter('operation', i, 'freeSearch') as string;
+				// 0.9.0 (node version 2): the Authentication selector picks exactly one credential.
+				// Version 1 workflows have no Authentication parameter: keep API key > wallet > free relay.
+				const auth = authMode.call(this, i);
 				// 0.8.0: a card-paid API key takes precedence over the wallet and the free relay.
-				const apiKey = await getApiKey.call(this, i);
+				const apiKey = auth === 'wallet' || auth === 'none' ? undefined : await getApiKey.call(this, i);
+				if (auth === 'apiKey' && !apiKey) {
+					throw new NodeOperationError(
+						this.getNode(),
+						'Authentication is set to "API Key" but no ' + KEY_CRED + ' is selected on this node. Select or create one, or set Authentication to "None" to use the free allowance. Nothing was sent or charged.',
+						{ itemIndex: i },
+					);
+				}
+				const useWallet = auth !== 'none';
 				if (apiKey) {
 					const r = await keyCall.call(this, operation as KeyOp, i, apiKey);
 					for (const it of r) out.push({ ...it, pairedItem: { item: i } });
 					continue;
 				}
 				if (operation === 'extract' || operation === 'render') {
-					const r = await readPage.call(this, operation, i, signedAtomic);
+					const r = await readPage.call(this, operation, i, signedAtomic, useWallet);
 					signedAtomic = r.signedAtomic;
 					out.push({ json: r.json, pairedItem: { item: i } });
 					continue;
 				}
 				if (operation === 'searchAndRead' || operation === 'news' || operation === 'screenshot') {
-					const hasWallet = await hasWalletCredential.call(this);
+					const hasWallet = useWallet && (await hasWalletCredential.call(this));
 					if (hasWallet) {
 						const r = await directPaid.call(this, operation as 'searchAndRead' | 'news' | 'screenshot', i, signedAtomic);
 						signedAtomic = r.signedAtomic;
@@ -492,6 +506,369 @@ export class AgentSearch implements INodeType {
 	}
 }
 
+class AgentSearchV2 implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'AgentSearch',
+		name: 'agentSearch',
+		icon: { light: 'file:agentsearch.svg', dark: 'file:agentsearch.dark.svg' },
+		group: ['transform'],
+		version: 2,
+		subtitle: '={{$parameter["operation"]}}',
+		description: 'Free live web search for AI agents, plus News Search ($0.003), page Extract ($0.002), JavaScript Render ($0.005), Screenshot ($0.004), and Search + Read ($0.005) per call via a card-paid API key or x402',
+		defaults: { name: 'AgentSearch' },
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
+		credentials: [
+			{
+				// 0.9.0: exactly one credential at a time, chosen with the Authentication selector.
+				name: 'agentSearchApiKeyApi',
+				required: false,
+				displayOptions: { show: { authentication: ['apiKey'] } },
+			},
+			{
+				name: 'agentSearchWalletApi',
+				required: false,
+				testedBy: 'agentSearchWalletTest',
+				displayOptions: { show: { authentication: ['wallet'] } },
+			},
+		],
+		properties: [
+			{
+				// 0.9.0: one credential at a time. 'none' uses the free relay only.
+				displayName: 'Authentication',
+				name: 'authentication',
+				type: 'options',
+				noDataExpression: true,
+				options: [
+					{ name: 'API Key (Card-Paid)', value: 'apiKey', description: 'Bill every operation from a prepaid AgentSearch API key bought by card (no wallet)' },
+					{ name: 'None (Free)', value: 'none', description: 'No credential: use the free allowances only' },
+					{ name: 'Wallet', value: 'wallet', description: 'Pay per call in USDC on Base with an AgentSearch Wallet API credential' },
+				],
+				default: 'none',
+			},
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				options: [
+					{ name: 'Page', value: 'page', description: 'Read or capture one page: Extract, Render or Screenshot' },
+					{ name: 'Search', value: 'search', description: 'Search the web or recent news, optionally reading the top pages' },
+				],
+				default: 'search',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['search'] } },
+				options: [
+					{ name: 'Free', value: 'freeSearch', action: 'Search the web for free', description: 'Up to 5 results, 25 free searches per IP in total, no key ($0.003 per call from your balance with a card-paid API key)' },
+					{
+						name: 'News',
+						value: 'news',
+						action: 'Search recent news',
+						description: 'Recent news articles with date, source and snippet ($0.003 per call, not charged when no results; API key or wallet credential)',
+					},
+					{
+						name: 'Search and Read',
+						value: 'searchAndRead',
+						action: 'Search and read top pages',
+						description: 'Search the live web and return the top pages\' text in one paid call ($0.005, charged only when at least one page returns text; API key or wallet credential)',
+					},
+				],
+				default: 'freeSearch',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['page'] } },
+				options: [
+					{
+						name: 'Extract',
+						value: 'extract',
+						action: 'Extract a page as markdown',
+						description: 'Read a page as clean markdown or text ($0.002 per call, API key or wallet credential)',
+					},
+					{
+						name: 'Render',
+						value: 'render',
+						action: 'Render a dynamic page',
+						description: 'Load a JavaScript-heavy page in a headless browser and read it ($0.005 per call, API key or wallet credential)',
+					},
+					{
+						name: 'Screenshot',
+						value: 'screenshot',
+						action: 'Take a screenshot of a page',
+						description: 'Capture a page in a real headless browser as a PNG or JPEG binary ($0.004 per call, failed captures not charged; API key or wallet credential)',
+					},
+				],
+				default: 'extract',
+			},
+			{
+				displayName: 'Query',
+				name: 'query',
+				type: 'string',
+				default: '',
+				required: true,
+				placeholder: 'latest n8n release',
+				displayOptions: { show: { operation: ['freeSearch', 'searchAndRead', 'news'] } },
+			},
+			{
+				displayName: 'Max Results',
+				name: 'maxResults',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 5 },
+				default: 5,
+				displayOptions: { show: { operation: ['freeSearch'] } },
+			},
+			{
+				displayName: 'Max Results',
+				name: 'newsMaxResults',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 10 },
+				default: 5,
+				description: 'How many news articles to return (default 5, max 10)',
+				displayOptions: { show: { operation: ['news'] } },
+			},
+			{
+				displayName: 'Number of Results to Read',
+				name: 'numResults',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 5 },
+				default: 3,
+				description: 'How many top search results to read (default 3, max 5)',
+				displayOptions: { show: { operation: ['searchAndRead'] } },
+			},
+			{
+				displayName: 'Split Results Into Items',
+				name: 'split',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to output one item per result instead of one item with a results array',
+				displayOptions: { show: { operation: ['freeSearch'] } },
+			},
+			{
+				displayName: 'URL',
+				name: 'url',
+				type: 'string',
+				default: '',
+				required: true,
+				placeholder: 'https://example.com/article',
+				description: 'Absolute public http(s) URL of the page to read',
+				displayOptions: { show: { operation: ['extract', 'render', 'screenshot'] } },
+			},
+			{
+				displayName: 'Formats',
+				name: 'extractFormats',
+				type: 'multiOptions',
+				options: [
+					{ name: 'Markdown', value: 'markdown' },
+					{ name: 'Text', value: 'text' },
+				],
+				default: ['markdown'],
+				description: 'Renderings to return',
+				displayOptions: { show: { operation: ['extract'] } },
+			},
+			{
+				displayName: 'Formats',
+				name: 'renderFormats',
+				type: 'multiOptions',
+				options: [
+					{ name: 'HTML', value: 'html' },
+					{ name: 'Links', value: 'links' },
+					{ name: 'Markdown', value: 'markdown' },
+					{ name: 'Text', value: 'text' },
+				],
+				default: ['markdown'],
+				description: 'Renderings of the rendered page to return',
+				displayOptions: { show: { operation: ['render'] } },
+			},
+			{
+				displayName: 'Max Characters',
+				name: 'maxChars',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 100000 },
+				default: 20000,
+				description: 'Cap on returned characters per format',
+				displayOptions: { show: { operation: ['extract', 'render'] } },
+			},
+			{
+				displayName: 'Max Characters Per Page',
+				name: 'searchAndReadMaxChars',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 20000 },
+				default: 8000,
+				description: 'Cap on returned characters of page text per result (default 8000, max 20000)',
+				displayOptions: { show: { operation: ['searchAndRead'] } },
+			},
+			{
+				displayName: 'Render Fallback',
+				name: 'renderFallback',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to render at most one thin page in the same $0.005 call if extract returns little text',
+				displayOptions: { show: { operation: ['searchAndRead'] } },
+			},
+			{
+				displayName: 'Filters',
+				name: 'filters',
+				type: 'collection',
+				placeholder: 'Add Filter',
+				default: {},
+				description: 'Optional search filters (direct x402 API)',
+				displayOptions: { show: { operation: ['news', 'searchAndRead'] } },
+				options: [
+					{ displayName: 'Country', name: 'country', type: 'string', default: '', placeholder: 'us', description: '2-letter ISO 3166-1 country code, e.g. us, gb, de' },
+					{ displayName: 'Date From', name: 'date_from', type: 'string', default: '', placeholder: '2026-11-01', description: 'Only results on or after this date (YYYY-MM-DD). Do not combine with Freshness.' },
+					{ displayName: 'Date To', name: 'date_to', type: 'string', default: '', placeholder: '2026-11-12', description: 'Only results on or before this date (YYYY-MM-DD)' },
+					{ displayName: 'Exclude Domains', name: 'exclude_domains', type: 'string', default: '', placeholder: 'pinterest.com, quora.com', description: 'Comma-separated domains to never return (up to 5)' },
+					{
+						displayName: 'Freshness',
+						name: 'freshness',
+						type: 'options',
+						options: [
+							{ name: 'Past Day', value: 'day' },
+							{ name: 'Past Week', value: 'week' },
+							{ name: 'Past Month', value: 'month' },
+							{ name: 'Past Year', value: 'year' },
+						],
+						default: 'week',
+						description: 'Only results from this recent period',
+					},
+					{ displayName: 'Include Domains', name: 'include_domains', type: 'string', default: '', placeholder: 'reuters.com, apnews.com', description: 'Comma-separated domains to search only (up to 5, subdomains included)' },
+					{ displayName: 'Language', name: 'language', type: 'string', default: '', placeholder: 'en', description: 'ISO 639-1 language, e.g. en, es or pt-BR' },
+				],
+			},
+			{
+				displayName: 'Image Format',
+				name: 'screenshotFormat',
+				type: 'options',
+				options: [
+					{ name: 'PNG', value: 'png' },
+					{ name: 'JPEG', value: 'jpeg' },
+				],
+				default: 'png',
+				displayOptions: { show: { operation: ['screenshot'] } },
+			},
+			{
+				displayName: 'Options',
+				name: 'screenshotOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { operation: ['screenshot'] } },
+				options: [
+					{ displayName: 'Binary Property', name: 'binaryProperty', type: 'string', default: 'data', description: 'Name of the binary property to write the image to' },
+					{ displayName: 'Full Page', name: 'fullPage', type: 'boolean', default: false, description: 'Whether to capture the whole page (clipped at 4000 px tall) instead of the viewport' },
+					{ displayName: 'Viewport Height', name: 'height', type: 'number', typeOptions: { minValue: 240, maxValue: 1600 }, default: 800, description: 'Viewport height in CSS pixels (240-1600)' },
+					{ displayName: 'Viewport Width', name: 'width', type: 'number', typeOptions: { minValue: 320, maxValue: 1920 }, default: 1280, description: 'Viewport width in CSS pixels (320-1920; e.g. 390 for mobile)' },
+				],
+			},
+			{
+				displayName: 'Options',
+				name: 'renderOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { operation: ['render'] } },
+				options: [
+					{
+						displayName: 'Block Resources',
+						name: 'block',
+						type: 'multiOptions',
+						options: [
+							{ name: 'Font', value: 'font' },
+							{ name: 'Image', value: 'image' },
+							{ name: 'Media', value: 'media' },
+							{ name: 'Stylesheet', value: 'stylesheet' },
+						],
+						default: ['media', 'font'],
+						description: 'Resource types to block while rendering',
+					},
+					{
+						displayName: 'Full Page Screenshot',
+						name: 'fullPage',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to capture the full page height (clipped to 4000 px) when taking a screenshot',
+					},
+					{
+						displayName: 'Screenshot',
+						name: 'screenshot',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to also capture a screenshot, returned as base64',
+					},
+					{
+						displayName: 'Wait For Selector',
+						name: 'waitForSelector',
+						type: 'string',
+						default: '',
+						description: 'CSS selector to wait for (at most 1.5 s) before reading the page',
+					},
+					{
+						displayName: 'Wait Milliseconds',
+						name: 'waitMs',
+						type: 'number',
+						typeOptions: { minValue: 0, maxValue: 1500 },
+						default: 0,
+						description: 'Extra fixed wait after load (0-1500 ms)',
+					},
+					{
+						displayName: 'Wait Until',
+						name: 'waitUntil',
+						type: 'options',
+						options: [
+							{ name: 'DOM Content Loaded', value: 'domcontentloaded' },
+							{ name: 'Load', value: 'load' },
+							{ name: 'Network Idle', value: 'networkidle' },
+						],
+						default: 'domcontentloaded',
+						description: 'Navigation event to wait for before reading the page',
+					},
+				],
+			},
+		],
+	};
+
+
+	private readonly v1 = new AgentSearchV1();
+
+	methods = this.v1.methods;
+
+	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+		return AgentSearchV1.prototype.execute.call(this);
+	}
+}
+
+
+/**
+ * 0.9.0: versioned node. Version 1 keeps the original flat Operation list and credential behavior for
+ * workflows saved before 0.9.0; version 2 (default for new nodes) adds the Authentication selector and
+ * groups the operations under the Search and Page resources. Both versions share the same execute().
+ */
+export class AgentSearch extends VersionedNodeType {
+	constructor() {
+		const v1 = new AgentSearchV1();
+		super(
+			{ 1: v1, 2: new AgentSearchV2() },
+			{
+				displayName: 'AgentSearch',
+				name: 'agentSearch',
+				icon: v1.description.icon,
+				group: ['transform'],
+				description: v1.description.description,
+				defaultVersion: 2,
+			},
+		);
+	}
+}
+
 function buildBody(this: IExecuteFunctions, op: PageOperation, i: number): IDataObject {
 	const url = String(this.getNodeParameter('url', i) ?? '').trim();
 	if (!/^https?:\/\/\S+$/i.test(url)) throw new NodeOperationError(this.getNode(), 'URL must be an absolute http(s) URL', { itemIndex: i });
@@ -531,11 +908,13 @@ async function readPage(
 	op: PageOperation,
 	i: number,
 	signedBefore: bigint,
+	useWallet = true,
 ): Promise<{ json: IDataObject; signedAtomic: bigint }> {
 	const body = buildBody.call(this, op, i);
 	let creds: ICredentialDataDecryptedObject | undefined;
 	try {
-		creds = await this.getCredentials<ICredentialDataDecryptedObject>('agentSearchWalletApi', i);
+		// 0.9.0: Authentication "None" never reads the wallet credential.
+		creds = useWallet ? await this.getCredentials<ICredentialDataDecryptedObject>('agentSearchWalletApi', i) : undefined;
 	} catch {
 		creds = undefined; // no wallet credential attached: use the free allowance if the relay offers one
 	}
@@ -694,6 +1073,22 @@ export function filtersBody(raw: IDataObject | undefined): IDataObject {
 }
 
 
+/**
+ * 0.9.0: node version 2 has an Authentication selector ('apiKey' | 'wallet' | 'none') so only one credential
+ * is used at a time. Workflows saved with node version 1 do not store it: they return 'legacy' and keep the
+ * 0.8.x behavior (API key if set, else wallet if set, else free relay).
+ */
+type AuthMode = 'legacy' | 'apiKey' | 'wallet' | 'none';
+function authMode(this: IExecuteFunctions, i: number): AuthMode {
+	let value: unknown;
+	try {
+		value = this.getNodeParameter('authentication', i, '');
+	} catch {
+		value = '';
+	}
+	return value === 'apiKey' || value === 'wallet' || value === 'none' ? value : 'legacy';
+}
+
 async function hasWalletCredential(this: IExecuteFunctions): Promise<boolean> {
 	try {
 		const cred = await this.getCredentials('agentSearchWalletApi');
@@ -772,7 +1167,8 @@ async function freeLifeTool(
 					fileName: `screenshot.${format === 'jpeg' ? 'jpg' : 'png'}`,
 				},
 			};
-			const { base64: _omit, ...metaShot } = shot;
+			const metaShot: IDataObject = { ...shot };
+			delete metaShot.base64;
 			return { json: { ...res, screenshot: { ...metaShot, returned_as: 'binary data' } }, binary };
 		}
 	}
@@ -950,7 +1346,8 @@ async function directPaid(
 	if (op === 'screenshot') {
 		const shot = (data.screenshot && typeof data.screenshot === 'object' ? data.screenshot : data) as IDataObject;
 		const b64 = typeof shot.base64 === 'string' ? shot.base64 : '';
-		const { base64: _omit, ...shotMeta } = shot;
+		const shotMeta: IDataObject = { ...shot };
+		delete shotMeta.base64;
 		const json: IDataObject = { ...data, ...(data.screenshot ? { screenshot: shotMeta } : shotMeta), payment, portal: null };
 		if (!data.screenshot) delete json.base64;
 		if (!b64) return { json, signedAtomic };
@@ -985,7 +1382,7 @@ export const KEY_OPS: Record<KeyOp, { path: string; label: string; price: string
 	searchAndRead: { path: 'search_and_read', label: 'Search and Read', price: '$0.005' },
 	screenshot: { path: 'screenshot', label: 'Screenshot', price: '$0.004' },
 };
-const KEY_CRED = '"AgentSearch API Key (card-paid)" credential';
+const KEY_CRED = '"AgentSearch Card-Paid API" credential';
 
 async function getApiKey(this: IExecuteFunctions, i: number): Promise<string | undefined> {
 	let creds: ICredentialDataDecryptedObject | undefined;
@@ -1103,7 +1500,8 @@ async function keyCall(this: IExecuteFunctions, op: KeyOp, i: number, apiKey: st
 	if (op === 'screenshot') {
 		const shot = (data.screenshot && typeof data.screenshot === 'object' ? data.screenshot : data) as IDataObject;
 		const b64 = typeof shot.base64 === 'string' ? shot.base64 : '';
-		const { base64: _omit, ...shotMeta } = shot;
+		const shotMeta: IDataObject = { ...shot };
+		delete shotMeta.base64;
 		const json: IDataObject = { ...data, ...(data.screenshot ? { screenshot: shotMeta } : shotMeta), billing };
 		if (!data.screenshot) delete json.base64;
 		if (!b64) return [{ json }];
